@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나를 소개합니다 | 자기소개 웹앱</title>
+  <style>
+    :root{
+      --bg:#f7faf8; --card:#ffffff; --text:#1f2937; --muted:#667085;
+      --primary:#2f7d5b; --primary-soft:#e9f5ef; --accent:#f4b942;
+      --danger:#b42318; --danger-soft:#fff1f0; --line:#dbe5df;
+      --shadow:0 8px 24px rgba(31,41,55,.08); --radius:18px;
+      --fs:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs);line-height:1.6}
+    body.large{--fs:21px}
+    body.reduce-motion *{animation:none!important;transition:none!important}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    .app-shell{min-height:100vh;display:flex;flex-direction:column}
+    header{position:sticky;top:0;z-index:20;background:rgba(247,250,248,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+    .topbar{max-width:1080px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:12px}
+    .brand{font-weight:800;font-size:1.1em;display:flex;align-items:center;gap:8px}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .icon-btn,.secondary,.ghost,.primary,.danger{min-height:48px;border-radius:14px;padding:10px 14px;border:1px solid transparent;font-weight:700}
+    .icon-btn,.secondary{background:#fff;border-color:var(--line);color:var(--text)}
+    .ghost{background:transparent;border-color:var(--line)}
+    .primary{background:var(--primary);color:#fff}
+    .danger{background:var(--danger);color:#fff}
+    main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:22px 18px 100px}
+    .status-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-bottom:18px}
+    .progress-wrap{background:#e6ece8;border-radius:999px;height:12px;overflow:hidden}
+    .progress-bar{height:100%;width:0;background:var(--primary);transition:width .3s}
+    .step-label{font-size:.9em;color:var(--muted);font-weight:700}
+    .save-state{font-size:.9em;color:var(--muted);white-space:nowrap}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+    .hero{text-align:center;padding:34px 24px}
+    .hero h1{font-size:2em;margin:.2em 0}
+    .hero p{color:var(--muted);max-width:620px;margin:0 auto 22px}
+    h2{font-size:1.45em;margin:0 0 10px}
+    h3{font-size:1.1em;margin:20px 0 10px}
+    .helper{color:var(--muted);margin-top:0}
+    .question-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+    .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .option{min-height:78px;padding:14px;border:2px solid var(--line);border-radius:16px;background:#fff;text-align:left;display:flex;gap:10px;align-items:center;font-weight:700}
+    .option:hover,.option:focus{border-color:#8ab9a4}
+    .option{position:relative}
+    .option.selected{
+      border-color:var(--primary);
+      background:var(--primary-soft);
+      box-shadow:0 0 0 4px rgba(47,125,91,.12);
+      padding-right:52px;
+    }
+    .option.selected::after{
+      content:'✓';
+      position:absolute;
+      top:50%;
+      right:14px;
+      transform:translateY(-50%);
+      width:30px;
+      height:30px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:var(--primary);
+      color:#fff;
+      font-size:20px;
+      font-weight:900;
+      line-height:1;
+      box-shadow:0 2px 6px rgba(47,125,91,.22);
+    }
+    .option .emoji{font-size:1.45em}
+    .field{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+    .field input,.field textarea,.field select{width:100%;border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff;min-height:52px}
+    .field input:focus,.field textarea:focus{outline:3px solid rgba(47,125,91,.18);border-color:var(--primary)}
+    .feedback{margin-top:16px;border-radius:14px;padding:14px 16px;font-weight:700}
+    .feedback.success{background:var(--primary-soft);border:1px solid #b8dec9}
+    .feedback.warn{background:#fff8e6;border:1px solid #f0d58b}
+    .feedback.error{background:var(--danger-soft);border:1px solid #fac5c2}
+    .sentence{margin-top:18px;padding:18px;border-radius:16px;background:#f4f8f6;border-left:5px solid var(--primary)}
+    .sentence strong{display:block;margin-bottom:6px}
+    .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:12px 18px;z-index:20}
+    .nav-inner{max-width:1080px;margin:auto;display:flex;justify-content:space-between;gap:10px}
+    .nav button{min-width:120px}
+    .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;background:#eef3f0;color:#41534a;font-size:.86em;font-weight:700}
+    .privacy-box{background:#f9fbfa;border:1px dashed #a8b8af;border-radius:14px;padding:14px}
+    .review{display:grid;gap:10px}
+    .review-item{padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+    .speech{font-size:1.1em;white-space:pre-line}
+    .teacher-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+    .metric b{font-size:1.4em;display:block}
+    footer{text-align:center;color:var(--muted);padding:28px 12px 90px;font-size:.9em}
+    .hidden{display:none!important}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .toast{position:fixed;right:18px;top:82px;z-index:50;background:#1f2937;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:var(--shadow);max-width:320px}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:60;padding:18px}
+    .modal{max-width:520px;width:100%;background:#fff;border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+    .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+    .voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .voice-status{margin-top:12px;padding:12px 14px;border-radius:12px;background:#f4f8f6;border:1px solid var(--line);font-size:.92em}
+    .range-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+    .range-row input[type="range"]{width:100%}
+    @media (max-width:720px){
+      .voice-grid{grid-template-columns:1fr}
+      .topbar{align-items:flex-start;flex-direction:column}
+      .status-row{grid-template-columns:1fr}
+      .options{grid-template-columns:1fr}
+      .teacher-grid{grid-template-columns:1fr}
+      .card{padding:18px}
+      .hero{padding:24px 18px}
+      .hero h1{font-size:1.65em}
+      .nav button{flex:1;min-width:0}
+      .save-state{white-space:normal}
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+<header>
+  <div class="topbar">
+    <div class="brand">🌱 나를 소개합니다</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="readBtn" aria-label="현재 화면 읽어주기">🔊 읽어주기</button>
+      <button class="icon-btn" id="voiceSettingsBtn" aria-label="목소리 설정">🎙️ 목소리 설정</button>
+      <button class="icon-btn" id="fontBtn">🔎 글자 크게</button>
+      <button class="icon-btn" id="motionBtn">🧘 움직임 줄이기</button>
+      <button class="icon-btn" id="teacherBtn">👩‍🏫 교사 보기</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="status-row" id="statusRow">
+    <div>
+      <div class="step-label" id="stepLabel">시작</div>
+      <div class="progress-wrap" aria-label="진행률"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+    <div class="save-state" id="saveState" aria-live="polite">☁️ 아직 저장된 내용이 없어요</div>
+  </div>
+
+  <section class="card hero" id="screen-home">
+    <div class="pill">UDL 기반 자기소개 연습</div>
+    <h1>나를 소개해 볼까요? 👋</h1>
+    <p>그림과 글을 보고 나에게 맞는 것을 최대 3개까지 선택하면 나만의 자기소개가 완성돼요. 언제든 다시 고를 수 있어요.</p>
+    <button class="primary" onclick="goTo('ethics')">▶ 자기소개 만들기</button>
+    <div style="margin-top:14px">
+      <button class="secondary" onclick="goTo('review')">📄 저장된 자기소개 보기</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="screen-ethics">
+    <h2>🛡️ 안전하게 나를 소개해요</h2>
+    <p class="helper">자기소개에는 꼭 필요한 정보만 사용해요.</p>
+    <div class="privacy-box">
+      <p>✅ 내가 좋아하는 것과 잘하는 것은 써도 좋아요.</p>
+      <p>❌ 전화번호, 비밀번호, 주민등록번호, 상세 주소는 쓰지 않아요.</p>
+      <p>✅ AI가 만든 문장도 내가 직접 확인해요.</p>
+    </div>
+    <label class="field" style="flex-direction:row;align-items:center;margin-top:18px">
+      <input type="checkbox" id="ethicsAgree" style="width:24px;height:24px;min-height:0">
+      <span>안전하게 사용하기로 약속했어요.</span>
+    </label>
+    <div id="ethicsFeedback"></div>
+  </section>
+
+  <section class="card hidden" id="screen-basic">
+    <h2>1. 나는 누구일까요?</h2>
+    <p class="helper">필요한 정보만 간단하게 적어요.</p>
+    <div class="field"><label for="name">이름</label><input id="name" maxlength="20" placeholder="예: 김민수"></div>
+    <div class="field"><label for="grade">학년</label>
+      <select id="grade"><option value="">선택해 주세요</option><option>1학년</option><option>2학년</option><option>3학년</option></select>
+    </div>
+    <div class="field"><label for="school">학교</label><input id="school" value="금호고등학교" maxlength="30"></div>
+    <div class="field"><label for="area">사는 곳 (시·구 정도만)</label><input id="area" maxlength="20" placeholder="예: 서울 / 성동구"></div>
+    <div class="sentence" id="basicSentence"></div>
+  </section>
+
+  <section class="card hidden" id="screen-hobby">
+    <h2>2. 내가 좋아하는 것은?</h2>
+    <p class="helper">좋아하는 활동을 최대 3개까지 골라요. 다시 누르면 선택이 취소돼요.</p>
+    <div class="question-actions"><span class="pill" id="count-hobby">0 / 3 선택</span><button class="secondary" onclick="showHint('hobby')">💡 예시 보기</button></div>
+    <div class="options" data-group="hobby"></div>
+    <div class="field"><label for="hobbyCustom">직접 쓰기</label><input id="hobbyCustom" placeholder="예: 사진 찍기"></div>
+    <div class="sentence" id="hobbySentence"></div>
+  </section>
+
+  <section class="card hidden" id="screen-skill">
+    <h2>3. 내가 잘하는 것은?</h2>
+    <p class="helper">내가 잘하는 행동을 최대 3개까지 골라요.</p>
+    <div class="question-actions"><span class="pill" id="count-skill">0 / 3 선택</span><button class="secondary" onclick="showHint('skill')">💡 예시 보기</button></div>
+    <div class="options" data-group="skill"></div>
+    <div class="field"><label for="skillCustom">직접 쓰기</label><input id="skillCustom" placeholder="예: 악기 연주하기"></div>
+    <div class="sentence" id="skillSentence"></div>
+  </section>
+
+  <section class="card hidden" id="screen-strength">
+    <h2>4. 나의 장점은?</h2>
+    <p class="helper">내가 자주 보여 주는 좋은 모습을 최대 3개까지 골라요.</p>
+    <div class="question-actions"><span class="pill" id="count-strength">0 / 3 선택</span><button class="secondary" onclick="showHint('strength')">💡 장점이 뭐예요?</button></div>
+    <div class="options" data-group="strength"></div>
+    <div class="sentence" id="strengthSentence"></div>
+  </section>
+
+  <section class="card hidden" id="screen-challenge">
+    <h2>5. 내가 조금 어려워하는 것은?</h2>
+    <p class="helper">잘못이나 단점이 아니라, 도움이 필요한 상황을 최대 3개까지 골라요.</p>
+    <div class="question-actions"><span class="pill" id="count-challenge">0 / 3 선택</span></div><div class="options" data-group="challenge"></div>
+    <h3>그럴 때 어떻게 노력하나요? <span class="pill">최대 3개</span></h3>
+    <div class="question-actions"><span class="pill" id="count-effort">0 / 3 선택</span></div><div class="options" data-group="effort"></div>
+    <div class="sentence" id="challengeSentence"></div>
+  </section>
+
+  <section class="card hidden" id="screen-career">
+    <h2>6. 졸업 후 나는?</h2>
+    <p class="helper">지금 생각나는 꿈을 최대 3개까지 골라요. 아직 잘 몰라도 괜찮아요.</p>
+    <div class="question-actions"><span class="pill" id="count-career">0 / 3 선택</span></div><div class="options" data-group="career"></div>
+    <h3>왜 하고 싶나요? <span class="pill">최대 3개</span></h3>
+    <div class="question-actions"><span class="pill" id="count-reason">0 / 3 선택</span></div><div class="options" data-group="reason"></div>
+    <div class="sentence" id="careerSentence"></div>
+  </section>
+
+  <section class="card hidden" id="screen-review">
+    <h2>🎉 나의 자기소개</h2>
+    <p class="helper">내가 선택한 내용을 바탕으로 만든 문장이에요. 내용이 나와 맞는지 꼭 확인해요.</p>
+    <div class="review" id="reviewList"></div>
+    <div class="sentence">
+      <strong>면접 자기소개</strong>
+      <div class="speech" id="finalSpeech"></div>
+    </div>
+    <div class="question-actions" style="margin-top:18px">
+      <button class="primary" onclick="speakText(document.getElementById('finalSpeech').innerText)">🔊 전체 듣기</button>
+      <button class="secondary" onclick="goTo('interview')">🎤 면접 연습</button>
+      <button class="secondary" onclick="window.print()">🖨️ 인쇄하기</button>
+      <button class="secondary" onclick="goTo('basic')">✏️ 수정하기</button>
+      <button class="danger" onclick="confirmReset()">🗑 처음부터 다시 만들기</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="screen-interview">
+    <h2>🎤 면접 연습</h2>
+    <p class="helper">질문을 듣고 말해 보세요. 힌트는 언제든 볼 수 있어요.</p>
+    <div id="interviewCard" class="sentence"></div>
+    <div class="question-actions">
+      <button class="secondary" onclick="nextInterview(-1)">◀ 이전 질문</button>
+      <button class="secondary" onclick="toggleInterviewHint()">💡 힌트 보기</button>
+      <button class="primary" onclick="speakInterviewQuestion()">🔊 질문 듣기</button>
+      <button class="secondary" onclick="nextInterview(1)">다음 질문 ▶</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="screen-teacher">
+    <h2>👩‍🏫 교사 보기</h2>
+    <p class="helper">이 기기의 브라우저에 저장된 현재 학생의 진행 상황입니다.</p>
+    <div class="teacher-grid" id="teacherMetrics"></div>
+    <h3>현재 작성 내용</h3>
+    <div class="review" id="teacherReview"></div>
+    <div class="feedback warn">⚠️ 이 화면의 정보는 브라우저 로컬 저장소에만 저장됩니다. 공용 기기에서는 수업 후 초기화를 권장합니다.</div>
+    <div class="question-actions">
+      <button class="secondary" onclick="goTo(previousStudentScreen || 'home')">← 학생 화면으로</button>
+      <button class="danger" onclick="confirmReset()">🗑 이 기기의 학생 데이터 초기화</button>
+    </div>
+  </section>
+</main>
+
+<nav class="nav" id="bottomNav">
+  <div class="nav-inner">
+    <button class="secondary" id="prevBtn" onclick="prevStep()">◀ 이전</button>
+    <button class="primary" id="nextBtn" onclick="nextStep()">다음 ▶</button>
+  </div>
+</nav>
+
+<footer>금호고등학교 유소정</footer>
+</div>
+
+
+<div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+  <div class="modal">
+    <h3 id="voiceModalTitle">🎙️ 읽어주기 목소리 설정</h3>
+    <p class="helper">학생이 편하게 들을 수 있는 한국어 목소리와 속도를 선택해요.</p>
+
+    <div class="voice-grid">
+      <div class="field">
+        <label for="googleVoice">목소리</label>
+        <select id="googleVoice">
+          <option value="ko-KR-Neural2-A">여성 1 · 자연스러운 목소리</option>
+          <option value="ko-KR-Neural2-B">여성 2 · 부드러운 목소리</option>
+          <option value="ko-KR-Neural2-C">남성 · 차분한 목소리</option>
+          <option value="ko-KR-Standard-A">여성 · 기본 목소리</option>
+          <option value="ko-KR-Standard-C">남성 · 기본 목소리</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="speechRate">말하기 속도</label>
+        <div class="range-row">
+          <input id="speechRate" type="range" min="0.75" max="1.20" step="0.05" value="0.90">
+          <strong id="speechRateLabel">0.90×</strong>
+        </div>
+        <small class="helper">0.75는 천천히, 1.00은 보통 속도예요.</small>
+      </div>
+    </div>
+
+    <div class="voice-status" id="voiceApiStatus" aria-live="polite">
+      🔄 Google Cloud TTS 연결 상태를 확인하고 있어요.
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary" id="previewVoiceBtn">▶ 미리 듣기</button>
+      <button class="secondary" id="closeVoiceBtn">닫기</button>
+      <button class="primary" id="saveVoiceBtn">✓ 이 설정 사용하기</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+const steps = ['home','ethics','basic','hobby','skill','strength','challenge','career','review','interview'];
+const studentSteps = ['ethics','basic','hobby','skill','strength','challenge','career','review'];
+let current = 'home';
+let previousStudentScreen = 'home';
+let interviewIndex = 0;
+let hintVisible = false;
+
+const optionData = {
+  hobby:[
+    ['🎵','음악 듣기'],['🎮','게임하기'],['⚽','운동하기'],['🎨','그림 그리기'],
+    ['☕','음료 만들기'],['🍳','요리하기'],['📱','영상 보기'],['🚶','산책하기']
+  ],
+  skill:[
+    ['🧹','정리하기'],['☕','음료 만들기'],['💻','컴퓨터 사용하기'],['👂','이야기 잘 듣기'],
+    ['⏰','시간 지키기'],['🤝','친구 돕기'],['🎨','만들기'],['🏃','운동하기']
+  ],
+  strength:[
+    ['⏰','약속 시간을 잘 지켜요'],['✅','맡은 일을 끝까지 해요'],['😊','밝게 인사해요'],['👂','친구 이야기를 잘 들어요'],
+    ['🧹','정리를 잘해요'],['💪','어려워도 다시 해봐요'],['🤝','친구를 도와줘요'],['📋','정해진 순서를 잘 따라요']
+  ],
+  challenge:[
+    ['😟','처음 하는 일이 어려워요'],['🗣️','사람들 앞에서 말하기 어려워요'],['⏱️','일을 빨리 하는 것이 어려워요'],
+    ['🔄','갑자기 계획이 바뀌면 힘들어요'],['❓','모르는 것을 질문하기 어려워요'],['😣','기분이 나쁘면 진정하기 어려워요']
+  ],
+  effort:[
+    ['🙋','모르면 도움을 요청해요'],['📝','순서를 확인해요'],['🧘','잠시 쉬었다 다시 해요'],['🔁','여러 번 연습해요'],['⏰','시간을 확인해요']
+  ],
+  career:[
+    ['💼','취업하고 싶어요'],['🎓','더 공부하고 싶어요'],['☕','카페에서 일하고 싶어요'],['🍳','요리 관련 일을 하고 싶어요'],
+    ['🧹','환경미화 일을 하고 싶어요'],['📦','물건을 정리하는 일을 하고 싶어요'],['💻','컴퓨터 관련 일을 하고 싶어요'],['❓','아직 잘 모르겠어요']
+  ],
+  reason:[
+    ['❤️','좋아해서'],['👍','잘할 수 있어서'],['😊','재미있어서'],['💰','돈을 벌고 싶어서'],['🌱','더 배우고 싶어서']
+  ]
+};
+
+const state = JSON.parse(localStorage.getItem('selfIntroState') || '{}');
+state.selected = state.selected || {};
+const multiGroups = new Set(['hobby','skill','strength','challenge','effort','career','reason']);
+for (const g of multiGroups){
+  if(!Array.isArray(state.selected[g])){
+    state.selected[g] = state.selected[g] ? [state.selected[g]] : [];
+  }
+}
+state.attempts = state.attempts || {};
+state.settings = state.settings || {};
+state.settings.googleVoice = state.settings.googleVoice || 'ko-KR-Neural2-A';
+state.settings.speechRate = Number(state.settings.speechRate || 0.90);
+
+function renderOptions(){
+  document.querySelectorAll('.options').forEach(container=>{
+    const group = container.dataset.group;
+    container.innerHTML = '';
+    optionData[group].forEach(([emoji,label])=>{
+      const b = document.createElement('button');
+      b.className = 'option';
+      b.type = 'button';
+      b.dataset.label = label;
+      b.innerHTML = `<span class="emoji">${emoji}</span><span>${label}</span>`;
+      const isSelected = Array.isArray(state.selected[group])
+        ? state.selected[group].includes(label)
+        : state.selected[group]===label;
+      b.setAttribute('aria-pressed', isSelected ? 'true':'false');
+      if(isSelected) b.classList.add('selected');
+      b.onclick = ()=>selectOption(group,label,b);
+      container.appendChild(b);
+    });
+  });
+}
+
+function selectOption(group,label,btn){
+  if(multiGroups.has(group)){
+    const arr = state.selected[group] || [];
+    const idx = arr.indexOf(label);
+
+    if(idx >= 0){
+      arr.splice(idx,1);
+    } else {
+      const customCount =
+        (group==='hobby' && getVal('hobbyCustom')) ? 1 :
+        (group==='skill' && getVal('skillCustom')) ? 1 : 0;
+
+      if(arr.length + customCount >= 3){
+        showToast('⚠️ 최대 3개까지 선택할 수 있어요. 다른 것을 고르려면 먼저 하나를 취소해 주세요.');
+        return;
+      }
+      arr.push(label);
+    }
+
+    state.selected[group] = arr;
+
+    document.querySelectorAll(`[data-group="${group}"] .option`).forEach(x=>{
+      const selected = x.dataset.label && arr.includes(x.dataset.label);
+      x.classList.toggle('selected', selected);
+      x.setAttribute('aria-pressed', selected ? 'true':'false');
+    });
+  } else {
+    state.selected[group] = label;
+  }
+
+  state.attempts[group]=(state.attempts[group]||0)+1;
+  saveState();
+  updateSentences();
+
+  const count = Array.isArray(state.selected[group]) ? state.selected[group].length : 1;
+  showToast(`✅ 선택했어요. 현재 ${count}개 선택 · 최대 3개`);
+}
+
+function getVal(id){ const el=document.getElementById(id); return el?el.value.trim():''; }
+
+function listText(values){
+  const arr = (Array.isArray(values) ? values : [values]).filter(Boolean);
+  if(arr.length===0) return '';
+  if(arr.length===1) return arr[0];
+  if(arr.length===2) return `${arr[0]}과(와) ${arr[1]}`;
+  return `${arr[0]}, ${arr[1]}, 그리고 ${arr[2]}`;
+}
+
+function cleanYo(text=''){
+  return text.replace(/요\.?$/,'').trim();
+}
+
+function strengthPhrase(values){
+  const map={
+    '약속 시간을 잘 지켜요':'약속 시간을 잘 지키는 것',
+    '맡은 일을 끝까지 해요':'맡은 일을 끝까지 하는 것',
+    '밝게 인사해요':'밝게 인사하는 것',
+    '친구 이야기를 잘 들어요':'친구 이야기를 잘 들어주는 것',
+    '정리를 잘해요':'정리를 잘하는 것',
+    '어려워도 다시 해봐요':'어려워도 다시 시도하는 것',
+    '친구를 도와줘요':'친구를 잘 도와주는 것',
+    '정해진 순서를 잘 따라요':'정해진 순서를 잘 따르는 것'
+  };
+  return listText((values||[]).map(x=>map[x]||cleanYo(x)));
+}
+
+function challengePhrase(values){
+  const map={
+    '처음 하는 일이 어려워요':'처음 하는 일',
+    '사람들 앞에서 말하기 어려워요':'사람들 앞에서 말하는 것',
+    '일을 빨리 하는 것이 어려워요':'일을 빠르게 하는 것',
+    '갑자기 계획이 바뀌면 힘들어요':'갑자기 계획이 바뀌는 상황',
+    '모르는 것을 질문하기 어려워요':'모르는 것을 질문하는 것',
+    '기분이 나쁘면 진정하기 어려워요':'기분이 나쁠 때 진정하는 것'
+  };
+  return listText((values||[]).map(x=>map[x]||cleanYo(x)));
+}
+
+function effortSentence(values){
+  const arr=(values||[]);
+  const map={
+    '모르면 도움을 요청해요':'모르면 도움을 요청합니다',
+    '순서를 확인해요':'순서를 확인합니다',
+    '잠시 쉬었다 다시 해요':'잠시 쉬었다가 다시 합니다',
+    '여러 번 연습해요':'여러 번 연습합니다',
+    '시간을 확인해요':'시간을 확인합니다'
+  };
+  const items=arr.map(x=>map[x]||`${cleanYo(x)}합니다`);
+  if(items.length===0) return '';
+  if(items.length===1) return items[0]+'.';
+  if(items.length===2){
+    return items[0].replace(/합니다$/,'하고') + ', ' + items[1] + '.';
+  }
+  return items[0].replace(/합니다$/,'하고') + ', ' +
+         items[1].replace(/합니다$/,'하며') + ', ' +
+         items[2] + '.';
+}
+
+function careerPhrase(values){
+  const map={
+    '취업하고 싶어요':'취업하기',
+    '더 공부하고 싶어요':'더 공부하기',
+    '카페에서 일하고 싶어요':'카페에서 일하기',
+    '요리 관련 일을 하고 싶어요':'요리 관련 일을 하기',
+    '환경미화 일을 하고 싶어요':'환경미화 일을 하기',
+    '물건을 정리하는 일을 하고 싶어요':'물건을 정리하는 일을 하기',
+    '컴퓨터 관련 일을 하고 싶어요':'컴퓨터 관련 일을 하기',
+    '아직 잘 모르겠어요':'아직 천천히 진로를 알아보기'
+  };
+  return listText((values||[]).map(x=>map[x]||cleanYo(x)));
+}
+
+function reasonSentence(values){
+  const map={
+    '좋아해서':'그 일을 좋아하고',
+    '잘할 수 있어서':'잘할 수 있다고 생각하며',
+    '재미있어서':'재미를 느끼고',
+    '돈을 벌고 싶어서':'스스로 돈을 벌고 싶고',
+    '더 배우고 싶어서':'더 배우고 싶기'
+  };
+  const arr=(values||[]).map(x=>map[x]||x);
+  if(arr.length===0) return '';
+  if(arr.length===1){
+    const one=arr[0];
+    if(one.endsWith('기')) return `${one} 때문입니다.`;
+    if(one.endsWith('고')) return `${one.slice(0,-1)}기 때문입니다.`;
+    if(one.endsWith('며')) return `${one.slice(0,-1)}기 때문입니다.`;
+    return `${one} 때문입니다.`;
+  }
+  const natural=(values||[]).map(x=>{
+    const m={
+      '좋아해서':'그 일을 좋아하고',
+      '잘할 수 있어서':'잘할 수 있다고 생각하며',
+      '재미있어서':'재미를 느끼고',
+      '돈을 벌고 싶어서':'스스로 돈을 벌고 싶으며',
+      '더 배우고 싶어서':'더 배우고 싶기'
+    };
+    return m[x]||x;
+  });
+  let last=natural.pop();
+  if(last.endsWith('기')) last = last + ' 때문입니다.';
+  else if(last.endsWith('고')) last = last.slice(0,-1)+'기 때문입니다.';
+  else if(last.endsWith('며')) last = last.slice(0,-1)+'기 때문입니다.';
+  else last = last+' 때문입니다.';
+  return natural.join(' ') + ' ' + last;
+}
+function hasSelection(group){
+  const v = state.selected[group];
+  return Array.isArray(v) ? v.length>0 : !!v;
+}
+
+function updateSelectionCounts(){
+  for(const group of multiGroups){
+    const el=document.getElementById(`count-${group}`);
+    if(!el) continue;
+    let count=(state.selected[group]||[]).length;
+    if(group==='hobby' && getVal('hobbyCustom')) count++;
+    if(group==='skill' && getVal('skillCustom')) count++;
+    el.textContent=`${Math.min(count,3)} / 3 선택`;
+  }
+}
+
+function setSavedInputs(){
+  ['name','grade','school','area','hobbyCustom','skillCustom'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && state[id]!==undefined) el.value=state[id];
+  });
+  document.getElementById('ethicsAgree').checked=!!state.ethicsAgree;
+}
+
+function updateSentences(){
+  ['name','grade','school','area','hobbyCustom','skillCustom'].forEach(id=>{
+    const el=document.getElementById(id); if(el) state[id]=el.value.trim();
+  });
+  state.ethicsAgree=document.getElementById('ethicsAgree').checked;
+  updateSelectionCounts();
+
+  const hobbyArr = [...(state.selected.hobby||[])];
+  if(state.hobbyCustom) hobbyArr.push(state.hobbyCustom);
+  const skillArr = [...(state.selected.skill||[])];
+  if(state.skillCustom) skillArr.push(state.skillCustom);
+
+  const hobby = listText(hobbyArr);
+  const skill = listText(skillArr);
+  const strength = strengthPhrase(state.selected.strength||[]);
+  const challenge = challengePhrase(state.selected.challenge||[]);
+  const effort = effortSentence(state.selected.effort||[]);
+  const career = careerPhrase(state.selected.career||[]);
+  const reason = reasonSentence(state.selected.reason||[]);
+
+  document.getElementById('basicSentence').innerHTML =
+    `<strong>✨ 내 문장</strong>${state.school && state.grade && state.name ? `안녕하세요. 저는 ${escapeHtml(state.school)} ${escapeHtml(state.grade)} ${escapeHtml(state.name)}입니다.` : '학교, 학년, 이름을 입력하면 문장이 보여요.'}`;
+
+  document.getElementById('hobbySentence').innerHTML =
+    `<strong>✨ 내 문장</strong>${hobby ? `제가 좋아하는 활동은 ${escapeHtml(hobby)}입니다.` : '좋아하는 활동을 고르면 문장이 보여요.'}`;
+
+  document.getElementById('skillSentence').innerHTML =
+    `<strong>✨ 내 문장</strong>${skill ? `제가 잘하는 것은 ${escapeHtml(skill)}입니다.` : '잘하는 것을 고르면 문장이 보여요.'}`;
+
+  document.getElementById('strengthSentence').innerHTML =
+    `<strong>✨ 내 문장</strong>${strength ? `저의 장점은 ${escapeHtml(strength)}입니다.` : '장점을 고르면 문장이 보여요.'}`;
+
+  document.getElementById('challengeSentence').innerHTML =
+    `<strong>✨ 내 문장</strong>${challenge && effort ? `제가 조금 어려워하는 것은 ${escapeHtml(challenge)}입니다. 그래서 ${escapeHtml(effort)}` : '어려운 점과 노력 방법을 고르면 문장이 보여요.'}`;
+
+  document.getElementById('careerSentence').innerHTML =
+    `<strong>✨ 내 문장</strong>${career && reason ? `졸업 후에는 ${escapeHtml(career)}에 관심이 있습니다. ${escapeHtml(reason)}` : '졸업 후 하고 싶은 일과 이유를 고르면 문장이 보여요.'}`;
+}
+
+function escapeHtml(s=''){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+
+function validateCurrent(){
+  if(current==='ethics' && !document.getElementById('ethicsAgree').checked){
+    document.getElementById('ethicsFeedback').innerHTML='<div class="feedback warn">⚠️ 약속을 확인하면 다음 단계로 갈 수 있어요.</div>'; return false;
+  }
+  if(current==='basic'){
+    if(!getVal('name') || !getVal('grade') || !getVal('school')){
+      showToast('⚠️ 이름, 학년, 학교를 확인해 주세요.'); return false;
+    }
+    if(detectSensitive(getVal('area'))){ showToast('🛡️ 상세 주소나 개인정보는 쓰지 않아요.'); return false; }
+  }
+  if(current==='hobby' && !(hasSelection('hobby') || getVal('hobbyCustom'))){showToast('⚠️ 좋아하는 것을 하나 골라 주세요.');return false}
+  if(current==='skill' && !(hasSelection('skill') || getVal('skillCustom'))){showToast('⚠️ 잘하는 것을 하나 골라 주세요.');return false}
+  if(current==='strength' && !hasSelection('strength')){showToast('⚠️ 장점을 하나 골라 주세요.');return false}
+  if(current==='challenge' && !(hasSelection('challenge') && hasSelection('effort'))){showToast('⚠️ 어려운 점과 노력 방법을 하나씩 골라 주세요.');return false}
+  if(current==='career' && !(hasSelection('career') && hasSelection('reason'))){showToast('⚠️ 졸업 후 계획과 이유를 하나씩 골라 주세요.');return false}
+  return true;
+}
+
+function detectSensitive(text){
+  const phone=/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/;
+  const rrn=/\d{6}[-\s]?[1-4]\d{6}/;
+  const tooDetailed=/\d{1,4}\s*(번지|동|호|로|길)\b/;
+  return phone.test(text)||rrn.test(text)||tooDetailed.test(text);
+}
+
+function goTo(name){
+  document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
+  const target=document.getElementById('screen-'+name); if(target) target.classList.remove('hidden');
+  if(name!=='teacher') previousStudentScreen=name;
+  current=name;
+  updateUI();
+  if(name==='review') renderReview();
+  if(name==='teacher') renderTeacher();
+  if(name==='interview') renderInterview();
+  window.scrollTo({top:0,behavior:document.body.classList.contains('reduce-motion')?'auto':'smooth'});
+}
+
+function nextStep(){
+  if(current==='home'){goTo('ethics');return}
+  if(!validateCurrent()) return;
+  saveState();
+  const i=steps.indexOf(current);
+  goTo(steps[Math.min(i+1,steps.length-1)]);
+}
+function prevStep(){
+  const i=steps.indexOf(current);
+  if(i<=0) goTo('home'); else goTo(steps[i-1]);
+}
+
+function updateUI(){
+  const i=studentSteps.indexOf(current);
+  const pct = i<0 ? (current==='home'?0:100) : Math.round((Math.max(i,0)/(studentSteps.length-1))*100);
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('stepLabel').textContent =
+    current==='home'?'시작': current==='teacher'?'교사 보기': current==='interview'?'면접 연습': `${Math.min(i+1,8)} / 8 단계`;
+  document.getElementById('bottomNav').classList.toggle('hidden',['home','review','interview','teacher'].includes(current));
+  document.getElementById('prevBtn').disabled = current==='ethics';
+}
+
+function saveState(){
+  updateSentences();
+  document.getElementById('saveState').textContent='💾 저장하고 있어요...';
+  localStorage.setItem('selfIntroState',JSON.stringify(state));
+  setTimeout(()=>document.getElementById('saveState').textContent='✅ 자동 저장됨',250);
+}
+
+function renderReview(){
+  updateSentences();
+
+  const hobbyArr=[...(state.selected.hobby||[])];
+  if(state.hobbyCustom) hobbyArr.push(state.hobbyCustom);
+  const skillArr=[...(state.selected.skill||[])];
+  if(state.skillCustom) skillArr.push(state.skillCustom);
+
+  const hobby=listText(hobbyArr);
+  const skill=listText(skillArr);
+  const strength=strengthPhrase(state.selected.strength||[]);
+  const challenge=challengePhrase(state.selected.challenge||[]);
+  const effort=effortSentence(state.selected.effort||[]);
+  const career=careerPhrase(state.selected.career||[]);
+  const reason=reasonSentence(state.selected.reason||[]);
+
+  const items=[
+    ['기본정보', state.school&&state.grade&&state.name?`${state.school} ${state.grade} ${state.name}`:'아직 작성하지 않았어요'],
+    ['취미', hobby||'아직 작성하지 않았어요'],
+    ['잘하는 것', skill||'아직 작성하지 않았어요'],
+    ['장점', strength||'아직 작성하지 않았어요'],
+    ['어려운 점', challenge||'아직 작성하지 않았어요'],
+    ['노력 방법', (state.selected.effort||[]).join(', ')||'아직 작성하지 않았어요'],
+    ['진로 희망', career||'아직 작성하지 않았어요']
+  ];
+
+  document.getElementById('reviewList').innerHTML=
+    items.map(x=>`<div class="review-item"><strong>${x[0]}</strong><br>${escapeHtml(x[1])}</div>`).join('');
+
+  let lines=[];
+  if(state.school&&state.grade&&state.name) lines.push(`안녕하세요. 저는 ${state.school} ${state.grade} ${state.name}입니다.`);
+  if(hobby) lines.push(`제가 좋아하는 활동은 ${hobby}입니다.`);
+  if(skill) lines.push(`제가 잘하는 것은 ${skill}입니다.`);
+  if(strength) lines.push(`저의 장점은 ${strength}입니다.`);
+  if(challenge&&effort) lines.push(`제가 조금 어려워하는 것은 ${challenge}입니다. 그래서 ${effort}`);
+  if(career&&reason) lines.push(`졸업 후에는 ${career}에 관심이 있습니다. ${reason}`);
+  lines.push('감사합니다.');
+
+  document.getElementById('finalSpeech').textContent=lines.join('\n\n');
+}
+
+function showHint(type){
+  const hints={
+    hobby:'💡 취미는 내가 쉬는 시간이나 자유 시간에 즐겨 하는 활동이에요.',
+    skill:'💡 잘하는 것은 내가 여러 번 해 보았고 비교적 편하게 할 수 있는 일이에요.',
+    strength:'💡 장점은 내가 자주 보여 주는 좋은 모습이에요. 예: 시간 지키기, 끝까지 하기, 친구 돕기'
+  };
+  showToast(hints[type]||'💡 예시를 보고 천천히 골라 보세요.');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');
+  setTimeout(()=>t.classList.add('hidden'),2800);
+}
+
+let currentAudio = null;
+
+async function googleSpeak(text){
+  const clean = (text || '').trim();
+  if(!clean) return;
+
+  const voice = state.settings.googleVoice || 'ko-KR-Neural2-A';
+  const speakingRate = Number(state.settings.speechRate || 0.90);
+
+  try{
+    document.getElementById('saveState').textContent='🔊 음성을 만들고 있어요...';
+
+    const res = await fetch('/api/tts', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:clean, voice, speakingRate})
+    });
+
+    if(!res.ok){
+      const msg = await res.text();
+      throw new Error(msg || 'TTS 요청 실패');
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    if(currentAudio){
+      currentAudio.pause();
+      if(currentAudio.dataset.url) URL.revokeObjectURL(currentAudio.dataset.url);
+    }
+
+    currentAudio = new Audio(url);
+    currentAudio.dataset.url = url;
+    currentAudio.onended = ()=>URL.revokeObjectURL(url);
+    await currentAudio.play();
+    document.getElementById('saveState').textContent='✅ Google 음성으로 읽는 중';
+    return true;
+  }catch(err){
+    console.warn('Google TTS unavailable, using browser fallback:', err);
+    document.getElementById('saveState').textContent='ℹ️ 브라우저 기본 음성 사용 중';
+    return false;
+  }
+}
+
+function browserSpeak(text){
+  if(!('speechSynthesis' in window)){
+    showToast('🔊 이 브라우저에서는 읽어주기를 사용할 수 없어요.');
+    return;
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='ko-KR';
+  u.rate=Number(state.settings.speechRate || 0.90);
+  speechSynthesis.speak(u);
+}
+
+async function speakText(text){
+  const usedGoogle = await googleSpeak(text);
+  if(!usedGoogle) browserSpeak(text);
+}
+
+async function checkTtsApi(){
+  const status = document.getElementById('voiceApiStatus');
+  try{
+    const res = await fetch('/api/tts/health', {cache:'no-store'});
+    if(res.ok){
+      status.textContent='✅ Google Cloud TTS 서버가 연결되어 있어요.';
+      status.className='voice-status';
+      return true;
+    }
+  }catch(e){}
+  status.textContent='ℹ️ Google TTS 서버가 연결되지 않았어요. 지금은 브라우저 기본 음성으로 읽어줘요.';
+  status.className='voice-status';
+  return false;
+}
+
+document.getElementById('readBtn').onclick=()=>{
+  const visible=[...document.querySelectorAll('main > section')].find(s=>!s.classList.contains('hidden'));
+  speakText(visible?visible.innerText:'');
+};
+
+const voiceModal=document.getElementById('voiceModal');
+const googleVoice=document.getElementById('googleVoice');
+const speechRate=document.getElementById('speechRate');
+const speechRateLabel=document.getElementById('speechRateLabel');
+
+function syncVoiceControls(){
+  googleVoice.value=state.settings.googleVoice || 'ko-KR-Neural2-A';
+  speechRate.value=Number(state.settings.speechRate || 0.90).toFixed(2);
+  speechRateLabel.textContent=`${Number(speechRate.value).toFixed(2)}×`;
+}
+document.getElementById('voiceSettingsBtn').onclick=()=>{
+  syncVoiceControls();
+  voiceModal.classList.remove('hidden');
+  checkTtsApi();
+};
+document.getElementById('closeVoiceBtn').onclick=()=>voiceModal.classList.add('hidden');
+voiceModal.addEventListener('click',e=>{if(e.target===voiceModal) voiceModal.classList.add('hidden')});
+speechRate.addEventListener('input',()=>speechRateLabel.textContent=`${Number(speechRate.value).toFixed(2)}×`);
+document.getElementById('previewVoiceBtn').onclick=()=>{
+  const oldVoice=state.settings.googleVoice, oldRate=state.settings.speechRate;
+  state.settings.googleVoice=googleVoice.value;
+  state.settings.speechRate=Number(speechRate.value);
+  speakText('안녕하세요. 이 목소리로 자기소개를 읽어드릴게요.');
+  state.settings.googleVoice=oldVoice;
+  state.settings.speechRate=oldRate;
+};
+document.getElementById('saveVoiceBtn').onclick=()=>{
+  state.settings.googleVoice=googleVoice.value;
+  state.settings.speechRate=Number(speechRate.value);
+  saveState();
+  voiceModal.classList.add('hidden');
+  showToast('✅ 목소리와 읽기 속도를 저장했어요.');
+};
+document.getElementById('fontBtn').onclick=()=>{document.body.classList.toggle('large'); state.settings.large=document.body.classList.contains('large'); saveState()}
+document.getElementById('motionBtn').onclick=()=>{document.body.classList.toggle('reduce-motion'); state.settings.reduce=document.body.classList.contains('reduce-motion'); saveState()}
+document.getElementById('teacherBtn').onclick=()=>goTo('teacher');
+
+function renderTeacher(){
+  const groups=['hobby','skill','strength','challenge','effort','career','reason'];
+  const done=groups.filter(g=>hasSelection(g)).length + (state.name&&state.grade&&state.school?1:0);
+  const total=8;
+  const attempts=Object.values(state.attempts||{}).reduce((a,b)=>a+b,0);
+  document.getElementById('teacherMetrics').innerHTML=`
+    <div class="metric"><span>진행률</span><b>${Math.round(done/total*100)}%</b></div>
+    <div class="metric"><span>완료 항목</span><b>${done} / ${total}</b></div>
+    <div class="metric"><span>선택/재시도</span><b>${attempts}회</b></div>`;
+  renderReview();
+  document.getElementById('teacherReview').innerHTML=document.getElementById('reviewList').innerHTML;
+}
+
+const interviewQuestions=[
+  ['자기소개를 해 주세요.','학교, 학년, 이름부터 말해 보세요.'],
+  ['취미는 무엇인가요?','내가 좋아하는 활동을 떠올려 보세요.'],
+  ['잘하는 것은 무엇인가요?','내가 자신 있게 할 수 있는 일을 말해 보세요.'],
+  ['장점은 무엇인가요?','내가 자주 보여 주는 좋은 모습을 말해 보세요.'],
+  ['어려운 점이 있을 때 어떻게 하나요?','어려운 점과 노력 방법을 함께 말해 보세요.'],
+  ['졸업 후 무엇을 하고 싶나요?','하고 싶은 일과 그 이유를 말해 보세요.']
+];
+function renderInterview(){
+  const q=interviewQuestions[interviewIndex];
+  document.getElementById('interviewCard').innerHTML=
+    `<strong>질문 ${interviewIndex+1} / ${interviewQuestions.length}</strong><div style="font-size:1.25em;margin-top:8px">${q[0]}</div>`+
+    (hintVisible?`<div class="feedback success">💡 ${q[1]}</div>`:'');
+}
+function nextInterview(d){interviewIndex=Math.max(0,Math.min(interviewQuestions.length-1,interviewIndex+d));hintVisible=false;renderInterview()}
+function toggleInterviewHint(){hintVisible=!hintVisible;renderInterview()}
+function speakInterviewQuestion(){speakText(interviewQuestions[interviewIndex][0])}
+
+function confirmReset(){
+  const wrap=document.createElement('div');wrap.className='modal-backdrop';
+  wrap.innerHTML=`<div class="modal"><h3>처음부터 다시 할까요?</h3><p>지금까지 작성한 내용이 모두 없어져요.</p><div class="modal-actions"><button class="secondary" id="cancelReset">계속 작성하기</button><button class="danger" id="doReset">처음부터 다시 하기</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector('#cancelReset').onclick=()=>wrap.remove();
+  wrap.querySelector('#doReset').onclick=()=>{localStorage.removeItem('selfIntroState');location.reload()};
+}
+
+['name','grade','school','area','hobbyCustom','skillCustom'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('input',()=>{
+    if(detectSensitive(el.value)){
+      showToast('🛡️ 전화번호·주민등록번호·상세 주소는 입력하지 않아요.');
+    }
+
+    if(id==='hobbyCustom' || id==='skillCustom'){
+      const group = id==='hobbyCustom' ? 'hobby' : 'skill';
+      const selectedCount = (state.selected[group]||[]).length;
+      if(el.value.trim() && selectedCount >= 3){
+        el.value='';
+        showToast('⚠️ 직접 쓰기도 선택 1개로 계산해요. 최대 3개까지 선택할 수 있어요.');
+      }
+    }
+
+    saveState();
+  });
+  el.addEventListener('change',saveState);
+});
+document.getElementById('ethicsAgree').addEventListener('change',saveState);
+
+renderOptions(); setSavedInputs(); updateSentences(); updateUI();
+if(state.settings.large) document.body.classList.add('large');
+if(state.settings.reduce) document.body.classList.add('reduce-motion');
+syncVoiceControls();
+if(localStorage.getItem('selfIntroState')) document.getElementById('saveState').textContent='✅ 저장된 내용이 있어요';
+</script>
+</body>
+</html>
